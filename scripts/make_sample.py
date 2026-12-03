@@ -27,7 +27,7 @@ PEOPLE = [
     (1, "Ananya Rao", "Associate Professor", "Deccan Institute of Science", "India",
      ["FPGA", "Hardware Accelerators", "Computer Architecture"], 1450, [2025, 2025, 2024], "https://ananya-rao.example.org"),
     (2, "Vikram Menon", "Professor", "Northbrook Institute of Technology", "India",
-     ["Neuromorphic Computing", "Spiking Neural Networks", "VLSI"], 980, [2025, 2024], "https://www.northbrook.example.org/"),
+     ["EEG", "Brain-Computer Interface", "VLSI"], 980, [2025, 2024], "https://www.northbrook.example.org/"),
     (3, "Kavya Iyer", "Student Researcher", "Deccan Institute of Science", "India", ["FPGA"], 15, [2025], None),
     (4, "Rohan Gupta", "Principal Researcher", "Lakeside Research Labs", "India",
      ["ML Systems", "Mixture of Experts", "Computer Architecture"], 2100, [2025, 2025, 2024, 2024], None),
@@ -39,9 +39,9 @@ PEOPLE = [
     (8, "Daniel Okafor", "Assistant Professor", "Harbourview University", "United States",
      ["FPGA", "High-Level Synthesis", "AI Accelerator"], 640, [2025], "https://okafor-lab.example.org"),
     (9, "Sofia Lindqvist", "Research Scientist", "Nordic Compute Lab", "Sweden",
-     ["Neuromorphic Engineering", "Computational Neuroscience"], 300, [2024], None),
+     ["Computational Neuroscience", "Neural Signal Processing"], 300, [2024], None),
     (10, "Hiro Tanaka", "Professor", "Kansai Institute of Technology", "Japan",
-     ["Spiking Neural Networks", "Brain-Computer Interface"], 1500, [2023], "https://hiro-tanaka.example.org"),
+     ["Cognitive Neuroscience", "Brain-Computer Interface"], 1500, [2023], "https://hiro-tanaka.example.org"),
     (11, "Laura Chen", "Associate Professor", "Harbourview University", "United States",
      ["ML Systems", "Systems for Machine Learning", "Mixture of Experts"], 2600, [2025, 2024], None),
 ]
@@ -56,8 +56,8 @@ JOBS = [
      "Work on ML systems for serving large models: efficient deep learning, batching and memory."),
     (104, "PhD Research Intern - Computer Architecture", "Silicon Ridge", "United States", "Austin, TX", "2026-11-28",
      "Study computer architecture and memory systems for accelerators. You are currently enrolled in a PhD program."),
-    (105, "Research Intern - Neuromorphic Computing", "Nordic Compute Lab", "Sweden", "Lund, Sweden", "2026-11-10",
-     "Build neuromorphic computing demos with spiking neural networks on event cameras."),
+    (105, "Research Intern - EEG Brain-Computer Interfaces", "Nordic Compute Lab", "Sweden", "Lund, Sweden", "2026-11-10",
+     "Build EEG-based brain-computer interface demos using event-related potentials."),
     (106, "Research Intern - Memory Systems", "Harbour Cloud", "United States", "Seattle, WA", "2026-09-15",
      "Evaluate CXL-attached memory systems for large-model inference."),
 ]
@@ -77,7 +77,7 @@ PAGES = {
         "Home Research Prospective Students People Publications Teaching Contact Meera Pillai Coastal Institute"),
     "https://okafor-lab.example.org": ("403 Forbidden", 403, "Forbidden"),
     "https://hiro-tanaka.example.org": ("Hiro Tanaka (sample)", 200,
-        "Hiro Tanaka (sample), Kansai Institute of Technology (sample). Research on spiking neural networks and "
+        "Hiro Tanaka (sample), Kansai Institute of Technology (sample). Research on cognitive neuroscience and "
         "brain-computer interfaces. Publications and teaching."),
 }
 

@@ -15,8 +15,8 @@ Top researchers:
    2.  90  Elena Fischer (sample)   Alpine Technical University (sample)    Switzerland  Computer architecture / RISC-V  [openings]
    3.  90  Rohan Gupta (sample)     Lakeside Research Labs (sample)         India        Computer architecture, ML systems
 Top postings:
-   1.  65  Research Intern - FPGA Prototyping (sample)      Lakeside Research Labs (sample)   2026-11-25
-   2.  65  Research Intern - Neuromorphic Computing (sample) Nordic Compute Lab (sample)      2026-11-10
+   1.  80  Research Intern - EEG Brain-Computer Interfaces (sample)  Nordic Compute Lab (sample)      2026-11-10
+   2.  65  Research Intern - FPGA Prototyping (sample)               Lakeside Research Labs (sample)  2026-11-25
 ```
 
 Scores measure **fit with your interests and evidence of activity**, not the quality of anyone's work.
@@ -42,7 +42,7 @@ python -m scout demo          # a few seconds; writes reports/demo_*.md and two 
 cp .env.example .env                                   # add CRUSTDATA_API_KEY
 python -m scout areas                                  # the research areas in config.toml
 python -m scout run                                    # all areas, India and abroad (~140 credits)
-python -m scout run --areas fpga,neuro --regions India # a narrower run
+python -m scout run --areas fpga,eeg --regions India   # a narrower run
 python -m scout run --record                           # also keep the answers in recordings/ (local only)
 python -m scout demo --recorded                        # replay that recorded run later, with no key
 python -m scout ledger RUN_ID                          # every call, its status and cost

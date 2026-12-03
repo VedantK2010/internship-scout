@@ -29,7 +29,8 @@ def _region(field: str, region: str) -> dict:
 def researcher_filters(cfg: dict, area: dict, region: str) -> dict:
     r = cfg["researchers"]
     return {"op": "and", "conditions": [
-        _or("research_profiles.research_interests", "(.)", area["keywords"]),
+        # "exact" areas match whole phrases: loose matching tolerates typos, so "EEG" would also match "ECG".
+        _or("research_profiles.research_interests", "[.]" if area.get("exact") else "(.)", area["keywords"]),
         _or("experience.employment_details.current.title", "(.)", r["faculty_titles"] + r["industry_titles"]),
         _region("basic_profile.location.country", region),
     ]}

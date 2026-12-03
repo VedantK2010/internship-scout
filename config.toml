@@ -17,10 +17,13 @@ label = "ML systems"
 keywords = ["machine learning systems", "ML systems", "efficient deep learning", "hardware for machine learning",
             "mixture of experts", "systems for machine learning"]
 
-[profile.areas.neuro]
-label = "Neuromorphic computing / computational neuroscience"
-keywords = ["neuromorphic computing", "spiking neural networks", "computational neuroscience",
-            "brain-computer interface", "neuromorphic engineering"]
+[profile.areas.eeg]
+label = "EEG signal processing / neuroscience"
+# Exact phrases: loose matching lets "EEG" match "ECG" (heart signals).
+exact = true
+keywords = ["EEG", "electroencephalography", "brain-computer interface", "brain computer interface",
+            "neural signal processing", "biomedical signal processing", "computational neuroscience",
+            "cognitive neuroscience", "neural engineering", "neuroimaging", "event-related potentials"]
 
 [regions]
 # "India" = researchers or postings located in India; "abroad" = everywhere else.
