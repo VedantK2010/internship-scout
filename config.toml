@@ -1,0 +1,66 @@
+# Internship Scout settings. Your interests, where to look, and how much to spend live here.
+
+[profile]
+season = "Summer 2027"
+# Research areas. Each keyword is matched as a phrase against a researcher's listed research interests
+# and against the text of internship postings.
+[profile.areas.fpga]
+label = "FPGA / hardware accelerators"
+keywords = ["FPGA", "reconfigurable computing", "hardware accelerator", "high-level synthesis", "AI accelerator"]
+
+[profile.areas.architecture]
+label = "Computer architecture / RISC-V"
+keywords = ["computer architecture", "RISC-V", "processor design", "memory systems", "microarchitecture"]
+
+[profile.areas.mlsys]
+label = "ML systems"
+keywords = ["machine learning systems", "ML systems", "efficient deep learning", "hardware for machine learning",
+            "mixture of experts", "systems for machine learning"]
+
+[profile.areas.neuro]
+label = "Neuromorphic computing / computational neuroscience"
+keywords = ["neuromorphic computing", "spiking neural networks", "computational neuroscience",
+            "brain-computer interface", "neuromorphic engineering"]
+
+[regions]
+# "India" = researchers or postings located in India; "abroad" = everywhere else.
+search = ["India", "abroad"]
+
+[researchers]
+per_query = 25                 # people per (area, region) query; each costs ~0.6 credits
+# A person is kept only if a current title shows they can supervise research.
+faculty_titles = ["professor", "faculty", "lecturer", "reader", "principal investigator", "group leader", "head of lab"]
+industry_titles = ["research scientist", "scientist", "researcher", "research engineer", "research lead",
+                   "research manager", "principal engineer", "distinguished engineer"]
+not_supervisors = ["student", "phd candidate", "undergraduate", "intern", "research assistant", "teaching assistant"]
+recent_year = 2024             # papers from this year on count as recent activity
+lab_pages = 12                 # read up to this many researcher homepages for openings (1 credit each)
+# Only phrases that mean "this lab takes students" ("summer research" is left out: it also names awards). Generic words ("internship", "join our") appear in
+# site menus and university pages, so they are not used. The page must also name the researcher.
+openings_phrases = ["prospective students", "prospective interns", "open positions", "positions available",
+                    "we are looking for", "we are hiring", "internship opportunities", "research internship",
+                    "summer internship", "visiting students", "join our lab", "join our group",
+                    "join the lab", "join the group", "interested students", "students interested in"]
+
+[postings]
+per_query = 25                 # postings per (area, region) query; ~0.03 credits each
+posted_since = "2026-09-01"
+title_words = "research intern" # all words must appear in the title, in any order
+phd_only_phrases = ["currently enrolled in a phd", "pursuing a phd", "phd student", "ph.d. student",
+                    "enrolled in a ph.d"]
+
+[limits]
+max_credits_per_run = 400
+http_timeout_s = 40
+max_retries = 2
+backoff_s = 2.0
+cache_days = 7                 # a request made within this many days is answered from the cache, free
+
+[credit_estimates]
+"/person/search" = 15
+"/job/search" = 1
+"/web/enrich/live" = 1
+
+[crustdata]
+base_url = "https://api.crustdata.com"
+api_version = "2025-11-01"

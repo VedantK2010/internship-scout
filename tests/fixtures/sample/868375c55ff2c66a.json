@@ -1,0 +1,1 @@
+{"url": "https://api.crustdata.com/web/enrich/live", "request": {"urls": ["https://okafor-lab.example.org"]}, "http_status": 200, "credits": "1", "text": "[{\"success\": true, \"url\": \"https://okafor-lab.example.org\", \"title\": \"403 Forbidden\", \"http_status\": 403, \"content\": \"[unreadable: HTTP 403] Forbidden\"}]"}
