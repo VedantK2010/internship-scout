@@ -38,12 +38,19 @@ industry_titles = ["research scientist", "scientist", "researcher", "research en
 not_supervisors = ["student", "phd candidate", "undergraduate", "intern", "research assistant", "teaching assistant"]
 recent_year = 2024             # papers from this year on count as recent activity
 lab_pages = 12                 # read up to this many researcher homepages for openings (1 credit each)
-# Only phrases that mean "this lab takes students" ("summer research" is left out: it also names awards). Generic words ("internship", "join our") appear in
-# site menus and university pages, so they are not used. The page must also name the researcher.
-openings_phrases = ["prospective students", "prospective interns", "open positions", "positions available",
-                    "we are looking for", "we are hiring", "internship opportunities", "research internship",
-                    "summer internship", "visiting students", "join our lab", "join our group",
-                    "join the lab", "join the group", "interested students", "students interested in"]
+read_join_page = true          # also read the homepage's "join / positions" page, if it links to one (1 credit)
+min_fit = 4                    # with Claude: researchers it scores below this are dropped (the reason is listed)
+drop_dead_homepages = true     # drop researchers whose homepage is gone (404, sign-in wall) if nothing else was found
+# The question is whether THIS lab takes undergraduate or visiting interns from outside. Rule fallback (no
+# Claude key): phrases that mean interns are welcome. Generic words ("internship", "join our") appear in site
+# menus and university pages, so they are not used; the page must also name the researcher.
+openings_phrases = ["prospective interns", "summer interns", "summer internship", "research internship",
+                    "internship opportunities", "internship positions", "visiting students",
+                    "short-term students", "project students", "including internship", "interns are welcome"]
+# Phrases that rule interns out. They win over the phrases above.
+ruled_out_phrases = ["do not offer internships", "not offer internships", "no internships", "not accepting interns",
+                     "do not accept interns", "cannot accept interns", "not take interns", "minimum of 1 year",
+                     "minimum of one year", "only for students of", "only to students of"]
 
 [postings]
 per_query = 25                 # postings per (area, region) query; ~0.03 credits each
@@ -51,9 +58,42 @@ posted_since = "2026-09-01"
 title_words = "research intern" # all words must appear in the title, in any order
 phd_only_phrases = ["currently enrolled in a phd", "pursuing a phd", "phd student", "ph.d. student",
                     "enrolled in a ph.d"]
+drop_phd_only = true           # set PhD-only postings aside (they are listed separately)
+# Postings abroad usually need local enrolment or a work permit: keep them only if they are remote or say
+# one of these.
+abroad_only_if_open = true
+open_to_international_phrases = ["open to international", "international students are welcome",
+                                 "international applicants", "visa sponsorship is available",
+                                 "visa sponsorship available", "we will sponsor", "students from any university",
+                                 "open to students worldwide"]
+
+[llm]
+# Claude is used only where the rules are weak (lab pages, fit, the agent step), and only when
+# ANTHROPIC_API_KEY is set; without it the scout runs on the rules alone.
+model = "claude-haiku-5-5"     # Anthropic's cheapest current model; reading a page and quoting it is easy work
+effort = "low"
+max_tokens = 2000              # per answer, thinking included
+agent_max_tokens = 4000
+max_page_chars = 100000        # longer pages: Claude reads the first part, and the report says so
+timeout_s = 120
+# US dollars per million tokens (Anthropic's list prices for this model), used for the ledger.
+price_input = 0.10
+price_output = 0.50
+long_prompt_tokens = 100000    # above this many input tokens a request is billed at the long-prompt prices
+price_input_long = 0.50
+price_output_long = 2.50
+estimate_usd_per_call = 0.01   # reserved against the budget before each call
+
+[agent]
+# For top researchers whose evidence is thin (no openings found, or no readable lab page), Claude chooses
+# a few more lookups: open a link from their own pages, or search the web. Set max_people = 0 to turn it off.
+look_at_top = 15               # consider the top this many researchers
+max_people = 6                 # at most this many get the agent step
+max_steps = 3                  # lookups per person (each 1 Crustdata credit)
 
 [limits]
 max_credits_per_run = 400
+max_llm_usd_per_run = 1.00     # Claude spending cap per run, in US dollars
 http_timeout_s = 40
 max_retries = 2
 backoff_s = 2.0
@@ -63,6 +103,8 @@ cache_days = 7                 # a request made within this many days is answere
 "/person/search" = 15
 "/job/search" = 1
 "/web/enrich/live" = 1
+"/web/search/live" = 1
+"/v1/messages" = 0             # Claude calls cost dollars (see [llm]), not Crustdata credits
 
 [crustdata]
 base_url = "https://api.crustdata.com"

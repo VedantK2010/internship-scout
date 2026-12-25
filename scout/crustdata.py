@@ -41,6 +41,11 @@ class Crustdata:
                                           "sorts": [{"field": "metadata.date_added", "order": "desc"}]},
                           not_found=lambda d: not (d or {}).get("job_listings"))
 
+    def search(self, query: str) -> Result:
+        # Result links are Google redirects that cannot be fetched, so the scout uses titles and snippets only.
+        return self._post("/web/search/live", {"query": query},
+                          not_found=lambda d: isinstance(d, dict) and not d.get("results"))
+
     def fetch(self, url: str) -> Result:
         return self._post("/web/enrich/live", {"urls": [url]},
                           not_found=lambda d: isinstance(d, list) and not any((x or {}).get("success") for x in d))

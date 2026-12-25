@@ -1,8 +1,11 @@
 """Generate the FICTIONAL sample used by `python -m scout demo` and the tests.
 
 Every person, institution, company and posting below is invented and marked "(sample)"; lab pages live on
-example.org. The scout itself is run against these answers, and each request it makes is recorded into
-tests/fixtures/sample/, so the sample always matches what the code asks for. Re-run after changing queries:
+example.org. Claude's answers are scripted too (no model is called): they cover a verified quote, a quote that
+fails the verbatim check, a page that is not about the researcher, a join page that rules outside interns out,
+a join page that takes interns, a low fit, a dead homepage, and an agent step that follows a "People" link. The scout itself is run against these answers, and each request it makes is
+recorded into tests/fixtures/sample/, so the sample always matches what the code asks for. Re-run after
+changing queries or prompts:
 
   python scripts/make_sample.py
 """
@@ -44,6 +47,8 @@ PEOPLE = [
      ["Cognitive Neuroscience", "Brain-Computer Interface"], 1500, [2023], "https://hiro-tanaka.example.org"),
     (11, "Laura Chen", "Associate Professor", "Harbourview University", "United States",
      ["ML Systems", "Systems for Machine Learning", "Mixture of Experts"], 2600, [2025, 2024], None),
+    (12, "Priya Shah", "Assistant Professor", "Western Institute of Technology", "India",
+     ["FPGA", "Reconfigurable Computing"], 210, [2025], "https://priya-shah.example.org"),
 ]
 
 # (id, title, company, country, location, posted, description)
@@ -57,7 +62,8 @@ JOBS = [
     (104, "PhD Research Intern - Computer Architecture", "Silicon Ridge", "United States", "Austin, TX", "2026-11-28",
      "Study computer architecture and memory systems for accelerators. You are currently enrolled in a PhD program."),
     (105, "Research Intern - EEG Brain-Computer Interfaces", "Nordic Compute Lab", "Sweden", "Lund, Sweden", "2026-11-10",
-     "Build EEG-based brain-computer interface demos using event-related potentials."),
+     "Build EEG-based brain-computer interface demos using event-related potentials. Open to international "
+     "students; the internship can be done remotely."),
     (106, "Research Intern - Memory Systems", "Harbour Cloud", "United States", "Seattle, WA", "2026-09-15",
      "Evaluate CXL-attached memory systems for large-model inference."),
 ]
@@ -69,16 +75,27 @@ PAGES = {
         "write with a short note on one of our recent papers."),
     "https://elena-fischer.example.org": ("Elena Fischer (sample) group", 200,
         "Elena Fischer (sample) and her group study memory systems and RISC-V processors. Open positions: we have "
-        "open positions for research interns in memory systems, starting in summer 2027."),
+        'open positions for research interns in memory systems, starting in summer 2027. <a href="/join">Join us</a>'),
+    "https://elena-fischer.example.org/join": ("Join | Elena Fischer (sample) group", 200,
+        "Join the Elena Fischer (sample) group. We supervise theses for students of Alpine Technical University "
+        "(sample). We do not offer internships for students from other universities."),
     "https://www.northbrook.example.org/": ("Northbrook Institute of Technology (sample)", 200,
         "Northbrook Institute of Technology (sample). News, admissions and events. We are looking for interns "
         "across departments for the campus summer programme."),
     "https://meera-pillai.example.org": ("Meera Pillai (sample)", 200,
-        "Home Research Prospective Students People Publications Teaching Contact Meera Pillai Coastal Institute"),
+        '<nav><a href="/">Home</a> <a href="/research">Research</a> <a href="/join">Prospective Students</a> '
+        '<a href="/people">People</a> <a href="/publications">Publications</a> <a href="/teaching">Teaching</a> '
+        '<a href="mailto:x@example.org">Contact</a></nav> Meera Pillai Coastal Institute'),
+    "https://meera-pillai.example.org/join": ("Prospective students | Meera Pillai (sample)", 200,
+        "Prospective students. Meera Pillai (sample) takes two summer interns each year to work on efficient deep "
+        "learning. Write with a short note on a recent paper of ours and your CV."),
     "https://okafor-lab.example.org": ("403 Forbidden", 403, "Forbidden"),
     "https://hiro-tanaka.example.org": ("Hiro Tanaka (sample)", 200,
         "Hiro Tanaka (sample), Kansai Institute of Technology (sample). Research on cognitive neuroscience and "
-        "brain-computer interfaces. Publications and teaching."),
+        'brain-computer interfaces. <a href="/people">People</a> <a href="/teaching">Teaching</a>'),
+    "https://hiro-tanaka.example.org/people": ("People | Hiro Tanaka (sample)", 200,
+        "People in the Hiro Tanaka (sample) lab. Besides PhD students, the lab hosts two visiting undergraduate "
+        "students from other universities each summer for EEG projects."),
 }
 
 
@@ -104,6 +121,76 @@ def job(j):
             "metadata": {"date_added": posted + "T09:00:00"}, "content": {"description": desc}}
 
 
+# ---------------------------------------------------------------- scripted Claude (no model is called)
+ELENA_PARAPHRASE = "The group has open intern positions in memory systems for summer 2027."  # not on the page
+E = "https://elena-fischer.example.org"
+OPENINGS = {   # page URL -> (about the researcher, interns, outside students, quote, conditions, reason)
+    "https://ananya-rao.example.org": (True, "yes", "not_stated", "We welcome prospective students and summer "
+        "interns with an interest in digital design; write with a short note on one of our recent papers.",
+        "Write with a short note on one of the lab's recent papers.", "The lab invites summer interns."),
+    E: (True, "yes", "not_stated", ELENA_PARAPHRASE, "", "The group lists open intern positions."),
+    E + "/join": (True, "no", "no", "We do not offer internships for students from other universities.", "",
+                  "Internships are only for the university's own students."),
+    "https://www.northbrook.example.org/": (False, "not_stated", "not_stated", "", "",
+                                            "A university home page, not about this researcher."),
+    "https://meera-pillai.example.org": (True, "not_stated", "not_stated", "", "",
+                                         "Only a menu link mentions prospective students."),
+    "https://meera-pillai.example.org/join": (True, "yes", "not_stated", "Meera Pillai (sample) takes two summer "
+        "interns each year to work on efficient deep learning.", "Send a short note on a recent paper and a CV.",
+        "Her join page says she takes summer interns."),
+    "https://hiro-tanaka.example.org": (True, "not_stated", "not_stated", "", "", "Research and teaching only."),
+}
+FIT = {"Ananya Rao": 9, "Elena Fischer": 9, "Daniel Okafor": 9, "Rohan Gupta": 8, "Laura Chen": 8,
+       "Sofia Lindqvist": 3, "Vikram Menon": 7, "Hiro Tanaka": 7, "Meera Pillai": 6, "Priya Shah": 6}
+AGENT = {      # researcher -> scripted turns: ("tool", input) ... and a final ("finish", input)
+    "Hiro Tanaka": [("open_link", {"url": "https://hiro-tanaka.example.org/people",
+                                   "why": "The People page may say whether the lab hosts students."}),
+                    ("finish", {"openings_found": True, "page_url": "https://hiro-tanaka.example.org/people",
+                                "quote": "the lab hosts two visiting undergraduate students from other universities "
+                                         "each summer for EEG projects.",
+                                "summary": "His People page says the lab hosts visiting undergraduates each summer."})],
+    "Daniel Okafor": [("search_web", {"query": "Daniel Okafor Harbourview University lab",
+                                      "why": "The homepage could not be read."}),
+                      ("finish", {"openings_found": True, "page_url": "",
+                                  "quote": "The lab takes summer interns in high-level synthesis.",
+                                  "summary": "A search snippet says his lab takes summer interns; the page could not "
+                                             "be opened."})],
+    "Vikram Menon": [("finish", {"openings_found": True, "page_url": "https://www.northbrook.example.org/",
+                                 "quote": "Vikram Menon is recruiting interns for his EEG lab.",
+                                 "summary": "Claims openings, but the quote is not on the page."})],
+}
+
+
+def claude_answer(payload):
+    """A Messages API response, scripted for the sample."""
+    first = payload["messages"][0]["content"]
+    who = first.split("Researcher: ", 1)[1].split(" (sample)")[0] if "Researcher: " in first else ""
+    def message(content, stop):
+        return 200, {}, json.dumps({"id": "msg_sample", "type": "message", "role": "assistant",
+                                    "model": payload["model"], "content": content, "stop_reason": stop,
+                                    "usage": {"input_tokens": len(json.dumps(payload)) // 4, "output_tokens": 60}})
+    if "tools" in payload:                                    # the agent step
+        turn = sum(1 for m in payload["messages"] if m["role"] == "assistant")
+        script = AGENT.get(who, [("finish", {"openings_found": False, "page_url": "", "quote": "",
+                                             "summary": "Nothing more worth checking."})])
+        name, inp = script[min(turn, len(script) - 1)]
+        return message([{"type": "tool_use", "id": f"toolu_sample_{turn}", "name": name, "input": inp}], "tool_use")
+    props = payload["output_config"]["format"]["schema"]["properties"]
+    if "interns" in props:                                    # a lab page: does it take interns?
+        page = first.split("Page URL: ", 1)[1].split("\n", 1)[0]
+        about, interns, outside, quote, cond, reason = OPENINGS.get(
+            page, (True, "not_stated", "not_stated", "", "", "Nothing about interns."))
+        data = {"page_is_about_researcher": about, "interns": interns, "outside_students": outside, "quote": quote,
+                "conditions": cond, "reason": reason}
+    else:                                                     # fit with the student's areas
+        titles = [l[2:] for l in first.split("Recent paper titles:\n", 1)[1].splitlines() if l.startswith("- ")]
+        about = first.split("Researcher:", 1)[1].lower()
+        best = next((a for a in props["best_area"]["enum"] if a.split(" /")[0].split()[0].lower() in about), "none")
+        data = {"fit": FIT.get(who, 5), "best_area": best, "key_paper": titles[0] if titles else "",
+                "reason": "Recent papers are in this area (sample judgement)."}
+    return message([{"type": "text", "text": json.dumps(data)}], "end_turn")
+
+
 def matches(texts, keywords):
     blob = " ".join(texts).lower()
     return any(k.lower() in blob for k in keywords)
@@ -127,6 +214,14 @@ def sample_api(method, url, headers, body, timeout):
         kws = [c["value"] for c in desc["conditions"]]
         hits = [job(j) for j in JOBS if matches([j[6]], kws) and in_region(j[3], region)]
         return 200, {"x-credits-used": str(round(0.03 * len(hits), 2))}, json.dumps({"job_listings": hits})
+    if url.startswith("https://api.anthropic.com/v1/messages"):
+        return claude_answer(payload)
+    if ep == "/web/search/live":
+        return 200, {"x-credits-used": "1"}, json.dumps({"results": [
+            {"position": 1, "title": "Harbourview FPGA Lab (sample)", "source": "web",
+             "snippet": "Daniel Okafor (sample) leads the Harbourview FPGA Lab. The lab takes summer interns in "
+                        "high-level synthesis.",
+             "url": "https://www.google.com/goto?url=sample"}]})
     if ep == "/web/enrich/live":
         u = payload["urls"][0]
         title, status, text = PAGES.get(u, ("Not found", 404, ""))
@@ -149,8 +244,8 @@ def main():
         store = Store(Path(tmp) / "sample.db")
         store.start_run("sample", {})
         transport = recording_transport(inner=sample_api, keep_from_year=cfg["researchers"]["recent_year"], folder=SAMPLE)
-        r = Scout(store, cfg, "sample", transport=transport, sleep=lambda s: None, log=lambda m: None).run(
-            cfg["profile"]["areas"], cfg["regions"]["search"])
+        r = Scout(store, cfg, "sample", transport=transport, sleep=lambda s: None, log=lambda m: None,
+                  use_llm=True).run(cfg["profile"]["areas"], cfg["regions"]["search"])
         store.db.close()
     print(f"{len(list(SAMPLE.glob('*.json')))} sample answers written to {SAMPLE.relative_to(ROOT)}: "
           f"{len(r['researchers'])} researchers, {len(r['dropped'])} dropped, {len(r['postings'])} postings")

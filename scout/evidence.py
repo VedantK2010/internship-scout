@@ -26,6 +26,64 @@ class _Text(HTMLParser):
             self.parts.append(data)
 
 
+class _Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links, self._href, self._text = [], None, []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self._href, self._text = dict(attrs).get("href"), []
+
+    def handle_data(self, data):
+        if self._href is not None:
+            self._text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._href is not None:
+            self.links.append((self._href, norm(" ".join(self._text))))
+            self._href = None
+
+
+LINK_HINTS = ("join", "opening", "position", "prospective", "student", "intern", "vacanc", "opportunit",
+              "recruit", "hiring", "people", "team", "group", "lab", "member", "research")
+SKIP_EXT = (".pdf", ".jpg", ".jpeg", ".png", ".gif", ".zip", ".ppt", ".pptx", ".doc", ".docx", ".mp4", ".bib")
+
+
+def page_links(entry: dict, limit: int = 60) -> list[dict]:
+    """Links on a fetched page that stay on the same site, most promising first ("Join us", "Openings",
+    "People", ...). A recorded page already carries its links; a live page's links are read from its HTML."""
+    from urllib.parse import urljoin, urlparse
+    if isinstance(entry.get("links"), list):
+        return entry["links"][:limit]
+    base = entry.get("url") or ""
+    html = entry.get("content") or ""
+    if "<a" not in html:
+        return []
+    p = _Links()
+    try:
+        p.feed(html)
+    except Exception:
+        return []
+    host = urlparse(base).netloc.lower().removeprefix("www.")
+    site = ".".join(host.split(".")[-3:]) if host.count(".") >= 2 else host
+    out, seen = [], {base.rstrip("/")}
+    for href, text in p.links:
+        if not href or href.startswith(("#", "mailto:", "javascript:", "tel:")):
+            continue
+        url = urljoin(base, href).split("#")[0]
+        u = urlparse(url)
+        if u.scheme not in ("http", "https") or url.lower().endswith(SKIP_EXT) or url.rstrip("/") in seen:
+            continue
+        h = u.netloc.lower().removeprefix("www.")
+        if not (h == host or h.endswith("." + site) or h == site):
+            continue
+        seen.add(url.rstrip("/"))
+        out.append({"url": url, "text": text[:80]})
+    hint = lambda d: any(k in (d["text"] + " " + urlparse(d["url"]).path).lower() for k in LINK_HINTS)
+    return (sorted(out, key=lambda d: not hint(d)))[:limit]
+
+
 def norm(s: str) -> str:
     return re.sub(r"\s+", " ", s or "").strip()
 
@@ -60,7 +118,8 @@ def passage_around(text: str, needle: str, width: int = 140) -> str:
 
 
 BLOCK_MARKERS = ("checking your browser", "request could not be satisfied", "access denied", "just a moment",
-                 "attention required", "enable javascript and cookies", "are you a robot", "captcha")
+                 "attention required", "enable javascript and cookies", "are you a robot", "captcha",
+                 "sign in to continue")
 
 
 def blocked_reason(entry: dict) -> str:

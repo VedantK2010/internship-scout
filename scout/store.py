@@ -1,4 +1,5 @@
-"""SQLite store: every outside call (raw response = evidence, credits = cost ledger), runs, and facts."""
+"""SQLite store: every outside call (raw response = evidence; credits, tokens and dollars = cost ledger), runs,
+facts, and every choice the agent step makes."""
 import json
 import sqlite3
 import time
@@ -25,7 +26,10 @@ CREATE TABLE IF NOT EXISTS calls (
     http_status INTEGER,
     response_text TEXT,
     error TEXT,
-    credits REAL NOT NULL DEFAULT 0,
+    credits REAL NOT NULL DEFAULT 0,  -- Crustdata credits
+    tokens_in INTEGER NOT NULL DEFAULT 0,   -- Claude calls: input and output tokens, and their cost in US dollars
+    tokens_out INTEGER NOT NULL DEFAULT 0,
+    usd REAL NOT NULL DEFAULT 0,
     attempts INTEGER NOT NULL DEFAULT 0,
     retrieved_at TEXT NOT NULL,
     retrieved_ts REAL NOT NULL
@@ -43,7 +47,22 @@ CREATE TABLE IF NOT EXISTS facts (
     retrieved_at TEXT NOT NULL,
     call_id INTEGER NOT NULL
 );
+-- The agent step: one row per choice Claude made (a tool and its input, why, and what happened).
+CREATE TABLE IF NOT EXISTS agent_steps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    step INTEGER NOT NULL,
+    tool TEXT NOT NULL,
+    input_json TEXT NOT NULL,
+    why TEXT,
+    outcome TEXT,
+    call_id INTEGER,
+    at TEXT NOT NULL
+);
 """
+NEW_CALL_COLUMNS = {"tokens_in": "INTEGER NOT NULL DEFAULT 0", "tokens_out": "INTEGER NOT NULL DEFAULT 0",
+                    "usd": "REAL NOT NULL DEFAULT 0"}
 
 
 def now_iso() -> str:
@@ -61,6 +80,10 @@ class Store:
         # flush (it made a run several times slower). The database still cannot be corrupted (WAL mode).
         self.db.execute("PRAGMA synchronous=NORMAL")
         self.db.executescript(SCHEMA)
+        have = {r["name"] for r in self.db.execute("PRAGMA table_info(calls)")}
+        for col, decl in NEW_CALL_COLUMNS.items():         # databases made before Claude was added
+            if col not in have:
+                self.db.execute(f"ALTER TABLE calls ADD COLUMN {col} {decl}")
 
     # ---- runs
     def start_run(self, run_id: str, settings: dict) -> None:
@@ -88,9 +111,31 @@ class Store:
         return float(self.db.execute("SELECT COALESCE(SUM(credits),0) c FROM calls WHERE run_id=?",
                                      (run_id,)).fetchone()["c"])
 
+    def usd_spent(self, run_id: str) -> float:
+        return float(self.db.execute("SELECT COALESCE(SUM(usd),0) c FROM calls WHERE run_id=?",
+                                     (run_id,)).fetchone()["c"])
+
+    def claude_totals(self, run_id: str) -> dict:
+        r = self.db.execute("SELECT COUNT(*) n, COALESCE(SUM(tokens_in),0) tin, COALESCE(SUM(tokens_out),0) tout, "
+                            "COALESCE(SUM(usd),0) usd FROM calls WHERE run_id=? AND endpoint='/v1/messages'",
+                            (run_id,)).fetchone()
+        return {"calls": r["n"], "tokens_in": r["tin"], "tokens_out": r["tout"], "usd": round(r["usd"], 4)}
+
     def ledger(self, run_id: str):
-        return self.db.execute("SELECT id, endpoint, status, credits, attempts, retrieved_at, error FROM calls "
-                               "WHERE run_id=? ORDER BY id", (run_id,)).fetchall()
+        return self.db.execute("SELECT id, endpoint, status, credits, tokens_in, tokens_out, usd, attempts, "
+                               "retrieved_at, error FROM calls WHERE run_id=? ORDER BY id", (run_id,)).fetchall()
+
+    # ---- agent steps
+    def add_step(self, **row) -> int:
+        row.setdefault("at", now_iso())
+        cols, qs = ", ".join(row), ", ".join("?" for _ in row)
+        return self.db.execute(f"INSERT INTO agent_steps ({cols}) VALUES ({qs})", tuple(row.values())).lastrowid
+
+    def steps(self, run_id: str, subject: str | None = None):
+        if subject:
+            return self.db.execute("SELECT * FROM agent_steps WHERE run_id=? AND subject=? ORDER BY id",
+                                   (run_id, subject)).fetchall()
+        return self.db.execute("SELECT * FROM agent_steps WHERE run_id=? ORDER BY id", (run_id,)).fetchall()
 
     # ---- facts
     def add_fact(self, **row) -> int:

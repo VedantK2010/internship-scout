@@ -1,0 +1,2 @@
+# Only needed for live Claude calls. Demo mode, the rules and the tests use the standard library alone.
+anthropic>=2.25
